@@ -66,9 +66,14 @@ TEST_SRC_FILES=$(TEST_DIR)/test.c $(TEST_DIR)/test_runner.c
 TEST_OBJ_FILES=$(patsubst $(TEST_DIR)/%, $(OBJ_DIR)/%, $(patsubst %.c, %.o, $(TEST_SRC_FILES)))
 TEST_EXE=$(BUILD_DIR)/test_suite$(EXE_SUFFIX)
 
+# OpenSSL 对比测试程序
+BENCH_OSSL_SRC_FILES=$(EXAMPLE_DIR)/bench_openssl.c
+BENCH_OSSL_OBJ_FILES=$(patsubst $(EXAMPLE_DIR)/%, $(OBJ_DIR)/%, $(patsubst %.c, %.o, $(BENCH_OSSL_SRC_FILES)))
+BENCH_OSSL_EXE=$(BUILD_DIR)/bench_openssl$(EXE_SUFFIX)
+
 OTHER_DEPS=$(INC_DIR)/*.h $(TEST_DIR)/*.h Makefile
 
-.PHONY: all clean test lib example test_lib bench bench-soft
+.PHONY: all clean test lib example test_lib bench bench-soft bench-openssl
 
 all: $(LIB)
 
@@ -100,6 +105,13 @@ bench-soft: $(BENCH_SOFT_EXE)
 $(BENCH_SOFT_EXE): $(BENCH_SOFT_OBJ_FILES) $(LIB)
 	@$(call MKDIR_CMD, $(BUILD_DIR))
 	$(CC) $(BENCH_SOFT_OBJ_FILES) -L$(BUILD_DIR) -laes $(SYSTEM_LIBS) -o $@
+
+bench-openssl: $(BENCH_OSSL_EXE)
+	@./$(BENCH_OSSL_EXE)
+
+$(BENCH_OSSL_EXE): $(BENCH_OSSL_OBJ_FILES)
+	@$(call MKDIR_CMD, $(BUILD_DIR))
+	$(CC) $(BENCH_OSSL_OBJ_FILES) -lcrypto -O3 -o $@
 
 # 构建并运行自动化测试
 test: $(TEST_EXE)

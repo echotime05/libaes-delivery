@@ -38,9 +38,10 @@ LibAES 是一个用 C 语言实现的 AES-128 加密库，提供简洁的上下�
 │   ├── modes.c       ECB/CBC、填充、上下文管理
 │   └── util.c        文件大小等工具函数
 ├── examples/         示例与基准程序
-│   ├── test_lib.c    API 使用示例
-│   ├── bench.c       公共 API 性能测试
-│   └── bench_soft.c  纯 C fallback 性能测试
+│   ├── test_lib.c    API 使用示例及大块数据（8MB）吞吐量基准测试
+│   ├── bench.c       小数据块（32 字节）纳秒级延迟性能测试
+│   ├── bench_soft.c  纯 C fallback 性能测试
+│   └── bench_openssl.c 工业级 OpenSSL 基准对比测试（需 libcrypto）
 ├── tests/            自动化测试
 │   ├── test.c
 │   ├── test_runner.c
@@ -92,23 +93,39 @@ make test_lib
 - 单块加密 / 解密
 - ECB / CBC 整体验证
 
-### 3. 运行示例程序
+### 3. 运行示例程序与大块数据吞吐测试
 
 ```bash
 make example
 ```
 
+这会编译并运行 `examples/test_lib.c`，展示基本 API 用法，并测试 8MB 数据的 ECB 和 CBC 加解密吞吐量（MB/s）。
 示例会初始化上下文、执行 ECB 与 CBC 加解密，并验证明文可正确恢复。
 
-### 4. 运行性能测试
+### 4. 运行性能基准测试
 
+本项目包含多个不同维度的性能测试，你可以通过以下命令执行：
+
+**小块数据（32 字节）纳秒级延迟测试**
 ```bash
 make bench
+```
+测试 AES-128 加解密一个小块时的精确纳秒延迟，可以观察到底层函数调用开销。
+
+**纯 C 实现性能测试 (禁用 AES-NI)**
+```bash
 make bench-soft
 ```
+这会强制走纯 C 的软实现分支，用于对比硬件加速与软件回退的性能差异。
 
-- `bench` 测的是库的公开 API，会自动走 AES-NI 或纯 C fallback。
-- `bench-soft` 只测纯 C 软件路径，适合和 AES-NI 做对比。
+**OpenSSL 工业级密码库基准对比**
+```bash
+make bench-openssl
+```
+（注：需要系统安装了 OpenSSL / `libcrypto`）
+这会编译并执行 `examples/bench_openssl.c`，包含：
+- OpenSSL AES-128 (ECB/CBC) 的极端吞吐量性能（利用指令级并行）。
+- OpenSSL DES 和 3DES 的纯软计算性能，用以证明简单的 AES-NI 包装依然在速度上超越被硬件淘汰的旧算法。
 
 ### 5. 清理构建产物
 
